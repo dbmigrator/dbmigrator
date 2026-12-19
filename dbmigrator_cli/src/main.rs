@@ -23,6 +23,11 @@ use std::time::Instant;
 use time::ext::NumericalDuration;
 
 fn main() {
+    // Logs go to stderr; stdout is reserved for command output parsed by scripts.
+    tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .init();
+
     human_panic::setup_panic!(human_panic::Metadata::new(
         env!("CARGO_PKG_NAME"),
         env!("CARGO_PKG_VERSION")
@@ -69,7 +74,11 @@ fn inner_main() -> Result<(), CliError> {
                 if !args.ddl_path.exists() {
                     std::fs::create_dir_all(&args.ddl_path)?;
                     if !args.quiet {
-                        println!("{:>12} DDL root path {}", console::style("Created").bold().cyan(), &args.ddl_path.display());
+                        println!(
+                            "{:>12} DDL root path {}",
+                            console::style("Created").bold().cyan(),
+                            &args.ddl_path.display()
+                        );
                     }
                     let mut gitignore_file = args.ddl_path.to_path_buf();
                     gitignore_file.push(".gitignore");
@@ -92,7 +101,7 @@ fn inner_main() -> Result<(), CliError> {
                     Err(e) => {
                         eprintln!("pg_dump execution error: {}", e);
                         std::process::exit(1);
-                    },
+                    }
                     Ok(result) => {
                         if !result.status.success() {
                             eprintln!("pg_dump failed with exit code: {}", result.status);
@@ -124,7 +133,11 @@ fn inner_main() -> Result<(), CliError> {
                                 existing_file.read_to_string(&mut existing_content)?;
                                 if existing_content.as_str() != sql_content {
                                     if !args.quiet {
-                                        println!("{:>12} {}", console::style("Updated").bold().green(), &sql_filename);
+                                        println!(
+                                            "{:>12} {}",
+                                            console::style("Updated").bold().green(),
+                                            &sql_filename
+                                        );
                                     }
                                     true
                                 } else {
@@ -132,7 +145,11 @@ fn inner_main() -> Result<(), CliError> {
                                 }
                             } else {
                                 if !args.quiet {
-                                    println!("{:>12} {}", console::style("Created").bold().cyan(), &sql_filename);
+                                    println!(
+                                        "{:>12} {}",
+                                        console::style("Created").bold().cyan(),
+                                        &sql_filename
+                                    );
                                 }
                                 true
                             };
@@ -152,12 +169,20 @@ fn inner_main() -> Result<(), CliError> {
                                 if !sql_files.contains_key(&sql_filename.replace("\\", "/")) {
                                     if args.clean {
                                         if !args.quiet {
-                                            println!("{:>12} {}", console::style("Deleted").bold().red(), &sql_filename);
+                                            println!(
+                                                "{:>12} {}",
+                                                console::style("Deleted").bold().red(),
+                                                &sql_filename
+                                            );
                                         }
                                         std::fs::remove_file(&sql_file)?;
                                     } else {
                                         if !args.quiet {
-                                            println!("{:>12} {}", console::style("Unwanted").bold().red(), &sql_filename);
+                                            println!(
+                                                "{:>12} {}",
+                                                console::style("Unwanted").bold().red(),
+                                                &sql_filename
+                                            );
                                         }
                                     }
                                 }
@@ -167,10 +192,35 @@ fn inner_main() -> Result<(), CliError> {
                     Err(e) => {
                         eprintln!("error parsing dump file '{}': {}", dump_file.display(), e);
                         std::process::exit(1);
-                    },
+                    }
                 };
             } else {
                 eprintln!("Database URL (-D) is required for DDL dump!");
+                std::process::exit(1);
+            }
+            Ok(())
+        }
+        Some(Command::Psql(args)) => {
+            if let Some(db_url) = cli.db_url {
+                let result = std::process::Command::new("psql")
+                    .arg(db_url.as_str())
+                    .args(args.args)
+                    .status();
+                match result {
+                    Err(e) => {
+                        eprintln!("psql execution error: {}", e);
+                        std::process::exit(1);
+                    }
+                    Ok(status) => {
+                        if !status.success() {
+                            eprintln!("psql failed with exit code: {}", status);
+                            // No code means that psql was killed by a signal.
+                            std::process::exit(status.code().unwrap_or(1));
+                        };
+                    }
+                };
+            } else {
+                eprintln!("Database URL (-D) is required for psql!");
                 std::process::exit(1);
             }
             Ok(())
