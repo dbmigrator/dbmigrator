@@ -275,7 +275,8 @@ mod tests {
 
     #[test]
     fn leaves_multi_line_statements_unchanged() {
-        let defn = "GRANT SELECT ON TABLE s.\"multi\nline\" TO b;\nGRANT SELECT ON TABLE s.t TO a;\n";
+        let defn =
+            "GRANT SELECT ON TABLE s.\"multi\nline\" TO b;\nGRANT SELECT ON TABLE s.t TO a;\n";
         assert_eq!(sort_acl_grants(defn), defn);
         let defn = "GRANT SELECT ON TABLE s.t TO z;\nGRANT SELECT ON TABLE s.t TO \"a;\nb\";\n";
         assert_eq!(sort_acl_grants(defn), defn);

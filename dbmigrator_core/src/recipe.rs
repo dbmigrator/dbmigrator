@@ -137,7 +137,7 @@ impl RecipeScript {
         let mut hasher = Sha256::new();
         hasher.update(&*sql);
 
-        let checksum = format!("{:x}", hasher.finalize());
+        let checksum = hex::encode(hasher.finalize());
 
         let mut metadata = HashMap::new();
         parse_sql_metadata(&sql, &mut metadata);

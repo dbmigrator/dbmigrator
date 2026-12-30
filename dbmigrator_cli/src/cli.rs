@@ -9,15 +9,25 @@ use thiserror::Error;
 #[command(name = "dbmigrator", version, about)]
 pub struct Cli {
     /// Database URL
-    #[arg(short = 'D', long, env="DBMIGRATOR_DB_URL")]
+    #[arg(short = 'D', long, env = "DBMIGRATOR_DB_URL")]
     pub db_url: Option<String>,
 
     /// Migration recipes directory path
-    #[arg(short = 'M', long, env="DBMIGRATOR_MIGRATIONS_PATH", default_value = "./migrations")]
+    #[arg(
+        short = 'M',
+        long,
+        env = "DBMIGRATOR_MIGRATIONS_PATH",
+        default_value = "./migrations"
+    )]
     pub migrations_path: PathBuf,
 
     /// Never prompt for a password
-    #[arg(short = 'w', long, env = "DBMIGRATOR_NO_PASSWORD", default_value = "false")]
+    #[arg(
+        short = 'w',
+        long,
+        env = "DBMIGRATOR_NO_PASSWORD",
+        default_value = "false"
+    )]
     pub no_password: bool,
 
     /// Allow creating changelog table if not exists.
@@ -56,6 +66,9 @@ pub enum Command {
     /// Dump current schema backup
     DumpDDL(DumpDDLArgs),
 
+    /// PostgreSQL interactive terminal to DB
+    Psql(PsqlArgs),
+
     /// Main migrate operation
     Migrate(MigrateArgs),
 
@@ -78,7 +91,7 @@ pub enum Command {
 #[derive(clap::Args, Debug, Clone)]
 pub struct DumpDDLArgs {
     /// DDL dump directory path
-    #[arg(long, env="DBMIGRATOR_DDL_PATH", default_value = "ddl")]
+    #[arg(long, env = "DBMIGRATOR_DDL_PATH", default_value = "ddl")]
     pub ddl_path: PathBuf,
 
     /// Clean unused SQL files
@@ -92,6 +105,13 @@ pub struct DumpDDLArgs {
     /// Flatten folders
     #[arg(short = 'f', long, default_value = "0")]
     pub flatten_folder: i8,
+}
+
+#[derive(clap::Args, Debug, Clone)]
+pub struct PsqlArgs {
+    /// Arguments passed through to psql
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+    pub args: Vec<String>,
 }
 
 #[derive(clap::Args, Debug, Copy, Clone)]
